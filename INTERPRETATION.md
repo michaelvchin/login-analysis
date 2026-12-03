@@ -1,16 +1,15 @@
 # Findings and Interpretation
 
-**Course/NetID:** [fill in, e.g. "ACC 625, jsmith22"]
+**Course/NetID:** ACC 625, nawatson
 
 This file is entirely yours — `bot.py` never reads or writes it. `FACTS.md`, the CSVs, and the charts are the computed half of this lab; this file is the judgment half. Replace every bracketed placeholder below with your actual answer. A few sentences per item is normally enough.
 
 ## Part 2 — Logins by day of week
 
-[Does the day-of-week pattern make sense? Does the chart make anything easier to see than the numbers alone?]
-
+It does make sense because the login by day are very high throughout the work week, while lower on the weekends. The chart makes it easy to see days of the week with not only the number but a bar to describe it as well. 
 ## Part 3 — The failure-rate list
 
-[What did you notice at the very top of the username failure-rate ranking, and why is it suspicious?]
+Admin is at the top of the username failure list and it's uspicious because teh amin should probably have the least amount of failures. Also it is at 100% which must mean that we are missing something because rarely is data ever at 100%. We also notice it's in red which means that it is in the an employee files, which raises questions about who is trying to sign in. Also the second highest person has more than two times the amount of username failes which should raise flags about separation of duties at work. 
 
 **Post-termination logins:** [A sentence or two describing what you found.]
 
