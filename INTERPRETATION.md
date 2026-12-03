@@ -6,7 +6,7 @@ This file is entirely yours — `bot.py` never reads or writes it. `FACTS.md`, t
 
 ## Part 2 — Logins by day of week
 
-[Does the day-of-week pattern make sense? Does the chart make anything easier to see than the numbers alone?]
+The pattern mostly makes sense for a business workforce: Monday–Friday are all ~232K–252K attempts and the weekend drops sharply, which is what you'd expect if people log in when they work. The range has 30–31 of each weekday, so the counts are comparable. Two things are less expected. First, Saturday (59,952) is about 2.7× Sunday (22,234). Some Saturday work is plausible, but the gap is large enough to check who is logging in on Saturdays. Second, Monday's failure rate is 22.17% versus about 19.2–19.4% every other day, which could be people forgetting passwords after the weekend or something else. The chart makes the weekday-versus-weekend split obvious at a glance, as well as how small Sunday is. In the table those are just seven similar-looking six-digit numbers. The chart doesn't help with the small differences between weekdays. The table is better for that, so FACTS.md keeps both.
 
 ## Part 3 — The failure-rate list
 
