@@ -11,7 +11,7 @@ It does make sense because the login by day are very high throughout the work we
 
 Admin is at the top of the username failure list and it's suspicious because the admin should probably have the least amount of failure, and it isn't in the employee file. Also it is at 100% which must mean that we are missing something because rarely is data ever at 100%. We also notice it's in red which means that it is in the an employee files, which raises questions about who is trying to sign in. Also the second highest person has more than two times the amount of username failes which should raise flags about separation of duties at work. 
 
-**Post-termination logins:** This is the highest which is concernign either because they are trying to sign in after being fired to steal company data or if it's an aggregation of people then it means a lot of firings would have gone on which could cause the company some trouble. There was thousands of successful logins by one person and 2,289 attempts were successful which isn't a good sign about security. 
+**Post-termination logins:** This is the highest which is concerning either because they are trying to sign in after being fired to steal company data or if it's an aggregation of people then it means a lot of firings would have gone on which could cause the company some trouble. There was thousands of successful logins by one person and 2,289 attempts were successful which isn't a good sign about security. 
 
 **Inactive accounts (30+ days, not terminated):** Only two attempts of inactive accounts to login both haven't logged in 1 and 1/2 months and the other just over 3 months of being inactive. 
 
