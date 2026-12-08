@@ -155,3 +155,62 @@ First 20 rows by LogEntry:
 - **Total missing LogEntry numbers: 439** in 418 gaps (1 missing: 399 gaps, 2 missing: 17 gaps, 3 missing: 2 gaps).
 - First missing: 5,212,408 · Last missing: 5,654,980.
 - Full list, sorted ascending: `missing_log_entries.csv` (439 rows).
+
+## Part 4 — Who most likely deleted the records
+
+- **The gaps fall on only 13 dates** (2022-05-28 to 2022-08-09), always starting around midday:
+
+| Date | Day | Gaps | Missing entries | Gap window (first → last) |
+|---|---|---:|---:|---|
+| 2022-05-28 | Sat | 34 | 36 | 11:59:03 → 20:27:41 |
+| 2022-05-30 | Mon | 1 | 1 | 15:06:30 → 15:06:30 |
+| 2022-05-31 | Tue | 19 | 20 | 11:52:16 → 15:16:33 |
+| 2022-06-01 | Wed | 53 | 56 | 11:50:34 → 23:44:36 |
+| 2022-06-02 | Thu | 32 | 32 | 11:52:09 → 18:52:00 |
+| 2022-06-07 | Tue | 31 | 32 | 11:54:44 → 19:00:00 |
+| 2022-08-02 | Tue | 24 | 24 | 11:49:19 → 17:13:45 |
+| 2022-08-03 | Wed | 42 | 44 | 11:58:49 → 21:29:07 |
+| 2022-08-04 | Thu | 58 | 63 | 11:51:15 → 23:47:45 |
+| 2022-08-05 | Fri | 11 | 12 | 11:57:09 → 13:43:50 |
+| 2022-08-06 | Sat | 15 | 16 | 11:56:52 → 15:04:17 |
+| 2022-08-08 | Mon | 57 | 59 | 11:57:48 → 23:57:23 |
+| 2022-08-09 | Tue | 41 | 44 | 11:49:52 → 20:59:02 |
+
+- **Test 1: absence.** Regular users (471 with 100+ active days) ranked by gap dates with no surviving records:
+
+| UserName | Active days | Gap dates with no records (of 13) |
+|---|---:|---:|
+| DSketch54 | 122 | 13 |
+| MSwithenby12 | 147 | 7 |
+| BDysert16 | 136 | 7 |
+| DLibreros54 | 136 | 7 |
+| MCowdray63 | 135 | 7 |
+
+  - May–June (6 dates): DSketch54 absent on 6; next highest JLowater54 on 5.
+  - August (7 dates): DSketch54 absent on 7; next highest MSwithenby12 on 4.
+- **Test 2: fingerprint.** DSketch54's surviving days start 11:48:47–12:08:10 (median 11:52:13); gaps start 11:49:19–15:06:30. DSketch54 averages 34.53 attempts per active day (range 1–66); missing entries average 33.77 per gap date (range 1–63).
+- **Test 3: alternative actor.** Users most often online in the 30 minutes before a day's gaps begin:
+  - ABovaird72: online before the gaps on 13 of 13 gap dates; online 11:20–11:55 on 118 of 143 active days overall (83%) — normal for them.
+  - CLidbetter84: online before the gaps on 12 of 13 gap dates; online 11:20–11:55 on 148 of 151 active days overall (98%) — normal for them.
+  - AAkett29: online before the gaps on 11 of 13 gap dates; online 11:20–11:55 on 131 of 145 active days overall (90%) — normal for them.
+
+- **Most likely candidate: DSketch54** (David Sketch; still employed (EndDate null)). The deleted records appear to be this user's own logins. Limit: the log shows *whose* records were removed, not *who* removed them; confirming the actor needs database audit/change logs.
+
+![Missing entries vs DSketch54 daily logins](charts/missing_entries_vs_candidate.png)
+
+## Part 5 — Holidays
+
+- **Expectation:** the company is closed, so each holiday should be far below a normal day of the same weekday (the "open" baseline) and roughly at or below a normal Sunday, the quietest day of the week (the "closed" baseline). Both baselines exclude all four holidays.
+
+| Holiday | Date | Day | Attempts | Same-weekday avg | % of it | Sunday avg | % of it | Top user (attempts) |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| Memorial Day | 2022-05-30 | Mon | 164 | 8,094.82 | 2.03% | 717.23 | 22.87% | JMace47 (6) |
+| Independence Day | 2022-07-04 | Mon | 8,533 | 8,094.82 | 105.41% | 717.23 | 1189.72% | EJeanneau51 (8,445) |
+| Labor Day | 2022-09-05 | Mon | 169 | 8,094.82 | 2.09% | 717.23 | 23.56% | SBenito53 (5) |
+| Thanksgiving | 2022-11-24 | Thu | 180 | 8,003.69 | 2.25% | 717.23 | 25.10% | GWhitelock12 (5) |
+
+- **Independence Day anomaly:** 8,533 attempts (8,458 failed, 8,444 from outside the US). EJeanneau51 alone made 8,445 [North Korea (8,444), United States (1)]. Excluding EJeanneau51: 88 attempts (12.27% of a normal Sunday).
+  - EJeanneau51's burst: 8,444 non-US attempts from 100 IP addresses between 04:11:00 and 06:31:43, 0 successful. Successful login(s) that day: LogEntry 5423201 at 08:24:40 from United States (165.254.183.26).
+- Full comparison: `holiday_summary.csv`.
+
+![Holiday login attempts vs. expected baselines](charts/holiday_vs_baseline.png)

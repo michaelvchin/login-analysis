@@ -22,7 +22,7 @@ The pattern mostly makes sense for a business workforce: Monday–Friday are all
 
 Your candidate and one-sentence reasoning:
 
-[Your answer and reasoning.]
+DSketch54 because the 439 records shown to be deleted are his which means that he has something to gain from the act of something getting deleted.
 
 The agent's take:
 - Agent's answer: [paste it]

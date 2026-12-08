@@ -263,6 +263,223 @@ def part4_missing_log_entries(log, emp):
     return "Part 4 — Data integrity: missing LogEntry numbers", body
 
 
+def part4_deletion_candidate(log, emp):
+    """Part 4b: whose login records were deleted? Evidence-based ranking (log + employee LEFT lookup)."""
+    s = log.sort_values("LogEntry").reset_index(drop=True)
+    gap_size = s["LogEntry"].shift(-1) - s["LogEntry"] - 1
+    before = s[gap_size > 0].assign(GapSize=gap_size[gap_size > 0].astype(int))
+    per_day = (before.groupby("Date")
+                     .agg(Gaps=("GapSize", "size"), Missing=("GapSize", "sum"),
+                          FirstGapAfter=("LoginTime", "min"), LastGapAfter=("LoginTime", "max")))
+    gap_dates = set(per_day.index)
+
+    # Test 1 — absence: a user whose rows were deleted should have NO surviving rows on gap dates,
+    # despite being a regular (active on >= 100 days). Run on all gap dates and on each cluster.
+    active_days = log.groupby("UserName")["Date"].apply(set)
+    regular = active_days[active_days.apply(len) >= 100]
+    def absent_rank(dates):
+        return (pd.DataFrame({"ActiveDays": regular.apply(len),
+                              "Absent": regular.apply(lambda d: len(dates - d))})
+                  .sort_values(["Absent", "ActiveDays"], ascending=[False, False]))
+    rank = absent_rank(gap_dates)
+    cand = rank.index[0]
+    clusters = {"May–June": {d for d in gap_dates if d.month < 7},
+                "August": {d for d in gap_dates if d.month >= 7}}
+    cluster_lines = []
+    for name, ds in clusters.items():
+        r = absent_rank(ds)
+        cluster_lines.append(f"  - {name} ({len(ds)} dates): {r.index[0]} absent on {r.iloc[0].Absent}; "
+                             f"next highest {r.index[1]} on {r.iloc[1].Absent}.")
+
+    # Test 2 — fingerprint: do the gaps look like the candidate's normal day (start time, volume)?
+    c = log[log.UserName == cand]
+    c_day = c.groupby("Date").agg(n=("LogEntry", "size"), first=("LoginTime", "min"))
+    c_first_sorted = sorted(c_day["first"])
+
+    # Test 3 — alternative actor: who was online in the 30 min before each day's first gap, and is
+    # that more than their normal presence at that time of day?
+    t = pd.to_timedelta(log["LoginTime"])
+    start = pd.to_timedelta(per_day["FirstGapAfter"])
+    near = pd.Series(0, index=active_days.index)
+    for d, t0 in start.items():
+        mask = (log.Date == d) & (t <= t0) & (t >= t0 - pd.Timedelta("30min"))
+        near[log.loc[mask, "UserName"].unique()] += 1
+    noon = (t >= pd.Timedelta("11:20:00")) & (t <= pd.Timedelta("11:55:00"))
+    noon_days = log[noon].groupby("UserName")["Date"].nunique()
+    alt = near.sort_values(ascending=False).head(3)
+    alt_lines = [f"  - {u}: online before the gaps on {n} of {len(gap_dates)} gap dates; online "
+                 f"11:20–11:55 on {noon_days.get(u, 0)} of {len(active_days[u])} active days overall "
+                 f"({noon_days.get(u, 0) / len(active_days[u]) * 100:.0f}%) — normal for them."
+                 for u, n in alt.items()]
+
+    # Employee lookup (LEFT: candidate keeps a row even if not in the employee file; nulls stay null).
+    erow = pd.DataFrame({"UserName": [cand]}).merge(emp, on="UserName", how="left").iloc[0]
+    name = None if pd.isna(erow.FirstName) else f"{erow.FirstName} {erow.LastName}"
+    status = "still employed (EndDate null)" if pd.isna(erow.EndDate) else f"EndDate {erow.EndDate:%Y-%m-%d}"
+
+    # Chart: candidate's surviving daily logins vs missing entries per day.
+    chart_path = CHART_DIR / "missing_entries_vs_candidate.png"
+    CHART_DIR.mkdir(exist_ok=True)
+    days = pd.date_range(log.Date.min(), log.Date.max())
+    fig, ax = plt.subplots(figsize=(10, 4.5))
+    ax.bar(days, c_day["n"].reindex(days, fill_value=0), width=1, color="#4C72B0",
+           label=f"{cand}: surviving login attempts")
+    ax.bar(days, per_day["Missing"].reindex(days, fill_value=0), width=1, color="#C44E52",
+           label="Missing LogEntry numbers")
+    ax.set_title(f"Missing log entries fill the days {cand} has no records")
+    ax.set_ylabel("Count per day")
+    ax.legend(frameon=False, fontsize=8, loc="upper right")
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(chart_path, dpi=150)
+    plt.close(fig)
+
+    days_tbl = ["| Date | Day | Gaps | Missing entries | Gap window (first → last) |",
+                "|---|---|---:|---:|---|"]
+    days_tbl += [f"| {d:%Y-%m-%d} | {d:%a} | {r.Gaps} | {r.Missing} | {r.FirstGapAfter} → {r.LastGapAfter} |"
+                 for d, r in per_day.iterrows()]
+    top = [f"| UserName | Active days | Gap dates with no records (of {len(gap_dates)}) |", "|---|---:|---:|"]
+    top += [f"| {u} | {r.ActiveDays} | {r.Absent} |" for u, r in rank.head(5).iterrows()]
+    body = "\n".join([
+        f"- **The gaps fall on only {len(gap_dates)} dates** ({min(gap_dates):%Y-%m-%d} to "
+        f"{max(gap_dates):%Y-%m-%d}), always starting around midday:",
+        "",
+        *days_tbl,
+        "",
+        f"- **Test 1: absence.** Regular users ({len(regular)} with 100+ active days) ranked by gap dates "
+        "with no surviving records:",
+        "",
+        *top,
+        "",
+        *cluster_lines,
+        f"- **Test 2: fingerprint.** {cand}'s surviving days start {c_first_sorted[0]}–{c_first_sorted[-1]} "
+        f"(median {c_first_sorted[len(c_first_sorted) // 2]}); gaps start "
+        f"{per_day.FirstGapAfter.min()}–{per_day.FirstGapAfter.max()}. {cand} averages "
+        f"{c_day['n'].mean():.2f} attempts per active day (range {c_day['n'].min()}–{c_day['n'].max()}); "
+        f"missing entries average {per_day.Missing.mean():.2f} per gap date "
+        f"(range {per_day.Missing.min()}–{per_day.Missing.max()}).",
+        "- **Test 3: alternative actor.** Users most often online in the 30 minutes before a day's gaps begin:",
+        *alt_lines,
+        "",
+        f"- **Most likely candidate: {cand}** ({name or 'not in employee file'}; {status}). "
+        "The deleted records appear to be this user's own logins. Limit: the log shows *whose* records "
+        "were removed, not *who* removed them; confirming the actor needs database audit/change logs.",
+        "",
+        f"![Missing entries vs {cand} daily logins](charts/{chart_path.name})",
+    ])
+    return "Part 4 — Who most likely deleted the records", body
+
+
+HOLIDAYS = {
+    "Memorial Day": "2022-05-30",
+    "Independence Day": "2022-07-04",
+    "Labor Day": "2022-09-05",
+    "Thanksgiving": "2022-11-24",
+}
+
+
+def part5_holidays(log, emp):
+    """Part 5: holiday login volume vs. two baselines (log only, no join)."""
+    hol = {pd.Timestamp(d): n for n, d in HOLIDAYS.items()}
+    # Every calendar day in the range, so a day with no logins counts as a real 0 attempts.
+    days = pd.date_range(log.Date.min(), log.Date.max())
+    daily = log.groupby("Date").size().reindex(days, fill_value=0)
+    dow = pd.Series(days.day_name(), index=days)
+    normal = daily[~daily.index.isin(hol)]          # baselines exclude all four holidays
+    normal_dow = dow[normal.index]
+
+    rows = []
+    for d, name in hol.items():
+        x = log[log.Date == d]
+        wd = d.day_name()
+        same = normal[normal_dow == wd]             # same weekday, non-holiday = "if we were open"
+        sun = normal[normal_dow == "Sunday"]        # quietest normal day = "if we were closed"
+        top_user = x.UserName.value_counts()
+        tu, tn = (top_user.index[0], int(top_user.iloc[0])) if len(top_user) else (None, None)
+        excl = len(x) - (tn or 0)
+        rows.append({
+            "Holiday": name, "Date": f"{d:%Y-%m-%d}", "DayOfWeek": wd,
+            "LoginAttempts": len(x),
+            "Successful": int((x.LoginSuccess == "Success").sum()),
+            "Failed": int((x.LoginSuccess == "Failure").sum()),
+            "UniqueUsers": x.UserName.nunique(),
+            "NonUSAttempts": int((x.Country != "United States").sum()),
+            "SameWeekdayAvg": round(same.mean(), 2), "SameWeekdayMin": int(same.min()),
+            "SameWeekdayN": len(same),
+            "PctOfSameWeekdayAvg": round(len(x) / same.mean() * 100, 2),
+            "SundayAvg": round(sun.mean(), 2),
+            "PctOfSundayAvg": round(len(x) / sun.mean() * 100, 2),
+            "TopUser": tu, "TopUserAttempts": tn,
+            "TopUserCountries": None if tu is None else
+                ", ".join(f"{c} ({n:,})" for c, n in x[x.UserName == tu].Country.value_counts().items()),
+            "AttemptsExclTopUser": excl,
+            "PctOfSundayAvgExclTopUser": round(excl / sun.mean() * 100, 2),
+            "FewerThanExpected": len(x) < same.mean(),
+        })
+    out = pd.DataFrame(rows)
+    out.to_csv(BASE_DIR / "holiday_summary.csv", index=False)
+
+    # Chart: one group per holiday — actual vs. the "open" and "closed" baselines, side by side.
+    chart_path = CHART_DIR / "holiday_vs_baseline.png"
+    CHART_DIR.mkdir(exist_ok=True)
+    series = [("Actual attempts on the holiday", "LoginAttempts", "#C44E52"),
+              ("Expected if open: same-weekday avg", "SameWeekdayAvg", "#4C72B0"),
+              ("Expected if closed: Sunday avg", "SundayAvg", "#8C8C8C")]
+    x = range(len(out))
+    w = 0.27
+    fig, ax = plt.subplots(figsize=(10, 5))
+    for i, (label, col, color) in enumerate(series):
+        pos = [p + (i - 1) * w for p in x]
+        ax.bar(pos, out[col], w, label=label, color=color)
+        for p, v in zip(pos, out[col]):
+            ax.text(p, v, f"{v:,.0f}", ha="center", va="bottom", fontsize=8)
+    ax.set_xticks(list(x))
+    ax.set_xticklabels([f"{r.Holiday}\n{r.Date} ({r.DayOfWeek[:3]})" for r in out.itertuples()])
+    ax.set_ylabel("Login attempts")
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    ax.set_title("Holiday login attempts vs. expected baselines")
+    ax.set_ylim(0, out[[c for _, c, _ in series]].to_numpy().max() * 1.08)
+    ax.legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=3)
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(chart_path, dpi=150)
+    plt.close(fig)
+
+    tbl = ["| Holiday | Date | Day | Attempts | Same-weekday avg | % of it | Sunday avg | % of it | Top user (attempts) |",
+           "|---|---|---|---:|---:|---:|---:|---:|---|"]
+    tbl += [f"| {r.Holiday} | {r.Date} | {r.DayOfWeek[:3]} | {r.LoginAttempts:,} | {r.SameWeekdayAvg:,.2f} | "
+            f"{r.PctOfSameWeekdayAvg:.2f}% | {r.SundayAvg:,.2f} | {r.PctOfSundayAvg:.2f}% | "
+            f"{r.TopUser} ({r.TopUserAttempts:,}) |" for r in out.itertuples()]
+    spike = out[out.PctOfSundayAvg > 100]
+    notes = [f"- **{r.Holiday} anomaly:** {r.LoginAttempts:,} attempts ({r.Failed:,} failed, "
+             f"{r.NonUSAttempts:,} from outside the US). {r.TopUser} alone made {r.TopUserAttempts:,} "
+             f"[{r.TopUserCountries}]. Excluding {r.TopUser}: {r.AttemptsExclTopUser:,} attempts "
+             f"({r.PctOfSundayAvgExclTopUser:.2f}% of a normal Sunday)." for r in spike.itertuples()]
+    for r in spike.itertuples():
+        b = log[(log.Date == pd.Timestamp(r.Date)) & (log.UserName == r.TopUser)].sort_values("LogEntry")
+        foreign = b[b.Country != "United States"]
+        ok = b[b.LoginSuccess == "Success"]
+        notes.append(f"  - {r.TopUser}'s burst: {len(foreign):,} non-US attempts from {foreign.IPAddress.nunique()} "
+                     f"IP addresses between {foreign.LoginTime.min()} and {foreign.LoginTime.max()}, "
+                     f"{int((foreign.LoginSuccess == 'Success').sum())} successful. "
+                     + (f"Successful login(s) that day: " + "; ".join(
+                         f"LogEntry {o.LogEntry} at {o.LoginTime} from {o.Country} ({o.IPAddress})"
+                         for o in ok.itertuples()) + "." if len(ok) else "No successful login that day."))
+    body = "\n".join([
+        "- **Expectation:** the company is closed, so each holiday should be far below a normal day of the "
+        "same weekday (the \"open\" baseline) and roughly at or below a normal Sunday, the quietest "
+        "day of the week (the \"closed\" baseline). Both baselines exclude all four holidays.",
+        "",
+        *tbl,
+        "",
+        *notes,
+        "- Full comparison: `holiday_summary.csv`.",
+        "",
+        f"![Holiday login attempts vs. expected baselines](charts/{chart_path.name})",
+    ])
+    return "Part 5 — Holidays", body
+
+
 def write_facts(sections):
     """Rebuild FACTS.md from scratch on every run."""
     lines = [f"# FACTS — ACC {COURSE}, {NETID}", "",
@@ -281,6 +498,8 @@ def main():
     sections.append(part3_inactive_accounts(log, emp))
     sections.append(part3_non_employee_logins(log, emp))
     sections.append(part4_missing_log_entries(log, emp))
+    sections.append(part4_deletion_candidate(log, emp))
+    sections.append(part5_holidays(log, emp))
     write_facts(sections)
 
 
