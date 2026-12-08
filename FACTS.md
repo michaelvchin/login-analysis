@@ -148,3 +148,10 @@ First 20 rows by LogEntry:
 | Vietnam | 1 |
 | Denmark | 1 |
 | Philippines | 1 |
+
+## Part 4 — Data integrity: missing LogEntry numbers
+
+- **LogEntry range:** 5,042,020 to 6,334,638, so 1,292,619 numbers expected; 1,292,180 present (0 duplicates).
+- **Total missing LogEntry numbers: 439** in 418 gaps (1 missing: 399 gaps, 2 missing: 17 gaps, 3 missing: 2 gaps).
+- First missing: 5,212,408 · Last missing: 5,654,980.
+- Full list, sorted ascending: `missing_log_entries.csv` (439 rows).

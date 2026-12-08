@@ -241,6 +241,28 @@ def part3_non_employee_logins(log, emp):
     return "Part 3 — Non-employee logins", body
 
 
+def part4_missing_log_entries(log, emp):
+    """Part 4a: every LogEntry number missing between the first and last ID (log only, no join)."""
+    ids = log["LogEntry"].sort_values()
+    expected = pd.RangeIndex(ids.min(), ids.max() + 1)
+    missing = expected.difference(ids)  # already ascending
+    pd.DataFrame({"MissingLogEntry": missing}).to_csv(BASE_DIR / "missing_log_entries.csv", index=False)
+
+    # Describe the gaps (a gap = a run of consecutive missing numbers).
+    s = log.sort_values("LogEntry").reset_index(drop=True)
+    gap_size = (s["LogEntry"].shift(-1) - s["LogEntry"] - 1)
+    gaps = gap_size[gap_size > 0].astype(int)
+    sizes = ", ".join(f"{k} missing: {v} gaps" for k, v in gaps.value_counts().sort_index().items())
+    body = "\n".join([
+        f"- **LogEntry range:** {ids.min():,} to {ids.max():,}, so {len(expected):,} numbers expected; "
+        f"{len(ids):,} present ({ids.duplicated().sum()} duplicates).",
+        f"- **Total missing LogEntry numbers: {len(missing):,}** in {len(gaps):,} gaps ({sizes}).",
+        f"- First missing: {missing.min():,} · Last missing: {missing.max():,}.",
+        f"- Full list, sorted ascending: `missing_log_entries.csv` ({len(missing):,} rows).",
+    ])
+    return "Part 4 — Data integrity: missing LogEntry numbers", body
+
+
 def write_facts(sections):
     """Rebuild FACTS.md from scratch on every run."""
     lines = [f"# FACTS — ACC {COURSE}, {NETID}", "",
@@ -258,6 +280,7 @@ def main():
     sections.append(part3_post_termination_logins(log, emp))
     sections.append(part3_inactive_accounts(log, emp))
     sections.append(part3_non_employee_logins(log, emp))
+    sections.append(part4_missing_log_entries(log, emp))
     write_facts(sections)
 
 
