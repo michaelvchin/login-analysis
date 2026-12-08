@@ -214,3 +214,18 @@ First 20 rows by LogEntry:
 - Full comparison: `holiday_summary.csv`.
 
 ![Holiday login attempts vs. expected baselines](charts/holiday_vs_baseline.png)
+
+## Part 6 — Travel distance between consecutive U.S. logins
+
+- **Expectation:** a person can't be faster than travel allows. Driving tops out around **70 mph** (lenient, since straight-line miles understate road miles). Anything faster requires a flight, which needs at least miles ÷ 500 mph + 3 h of airport time. **A pair is flagged if its implied speed exceeds 70 mph** (or it moved in zero time); the CSV also says whether even a flight could explain it.
+- **Pairs examined:** 1,281,988 consecutive U.S. login pairs across 471 usernames; 41,205 involve any change in location; 727 are 300+ miles.
+- **Fastest pair among non-flagged users:** 60.62 mph.
+- **Flagged pairs: 46** · **on the same day: 0** · impossible even by air: 0.
+
+| UserName | EmployeeName | Flagged pairs | Max mph | Shortest gap (h) | Same-day | Impossible even by air |
+|---|---|---:|---:|---:|---:|---:|
+| MPiddlesden66 | Marney Piddlesden | 46 | 219.44 | 8.12 | 0 | 0 |
+
+  - MPiddlesden66: U.S. logins by state {'Illinois': 1605, 'California': 1202}; switches state 67 times across 134 active days; days with logins from 2+ states: 0.
+- Caveat: LoginTime has no time zone. If times are local, cross-time-zone gaps shift by up to the zone difference.
+- Full list: `distance_flags.csv`.

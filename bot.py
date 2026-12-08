@@ -6,6 +6,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 # Fixed "today" for every staleness / how-long-ago question.
@@ -480,6 +481,98 @@ def part5_holidays(log, emp):
     return "Part 5 — Holidays", body
 
 
+# Part 6 thresholds (judgment calls, stated in FACTS.md).
+MAX_DRIVE_MPH = 70          # sustained highway speed; straight-line miles understate road miles, so lenient
+FLIGHT_MPH = 500            # commercial cruise speed
+FLIGHT_OVERHEAD_HRS = 3     # getting to/through/from airports
+
+
+def haversine_miles(lat1, lon1, lat2, lon2):
+    """Great-circle distance in miles between two lat/long points (arrays OK)."""
+    lat1, lon1, lat2, lon2 = map(np.radians, [lat1, lon1, lat2, lon2])
+    a = (np.sin((lat2 - lat1) / 2) ** 2
+         + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2)
+    return 2 * 3958.8 * np.arcsin(np.sqrt(a))
+
+
+def part6_travel_distance(log, emp):
+    """Part 6: distance vs. time between each username's consecutive U.S. logins (log; LEFT lookup for names)."""
+    us = log[log["Country"] == "United States"].copy()
+    us["LoginDateTime"] = us["Date"] + pd.to_timedelta(us["LoginTime"])
+    us = us.sort_values(["UserName", "LoginDateTime", "LogEntry"])
+    g = us.groupby("UserName")
+    cols = ["LogEntry", "LoginDateTime", "LoginSuccess", "IPAddress", "Latitude", "Longitude", "State"]
+    for c in cols:
+        us["Prev" + c] = g[c].shift()
+    # First U.S. login per user has no predecessor -> no pair (left null, not treated as 0 miles).
+    p = us[us["PrevLogEntry"].notna()].copy()
+    p["PrevLogEntry"] = p["PrevLogEntry"].astype(int)
+    p["Miles"] = haversine_miles(p.PrevLatitude, p.PrevLongitude, p.Latitude, p.Longitude)
+    p["Hours"] = (p.LoginDateTime - p.PrevLoginDateTime).dt.total_seconds() / 3600
+    # Speed is undefined (null) when no time passed; never divide by 0 or call it 0 mph.
+    p["ImpliedMPH"] = p.Miles / p.Hours.where(p.Hours > 0)
+    p["SameDay"] = p.LoginDateTime.dt.date == p.PrevLoginDateTime.dt.date
+    p["MinHoursByAir"] = p.Miles / FLIGHT_MPH + FLIGHT_OVERHEAD_HRS
+    p["PossibleByAir"] = p.Hours >= p.MinHoursByAir
+
+    moved = p[p.Miles > 0]
+    flag = moved[(moved.ImpliedMPH > MAX_DRIVE_MPH) | ((moved.Hours <= 0) & (moved.Miles > 0))].copy()
+    flag["Reason"] = np.where(
+        ~flag.PossibleByAir,
+        "Faster than driving AND faster than a commercial flight incl. airport time",
+        "Faster than driving; only possible by flying")
+    flag = flag.merge(emp[["UserName", "FirstName", "LastName"]], on="UserName", how="left")
+    flag["EmployeeName"] = flag.FirstName + " " + flag.LastName   # stays null if not an employee
+    out = flag[["UserName", "EmployeeName",
+                "PrevLogEntry", "PrevLoginDateTime", "PrevLoginSuccess", "PrevState", "PrevIPAddress",
+                "PrevLatitude", "PrevLongitude",
+                "LogEntry", "LoginDateTime", "LoginSuccess", "State", "IPAddress", "Latitude", "Longitude",
+                "Miles", "Hours", "ImpliedMPH", "MinHoursByAir", "PossibleByAir", "SameDay", "Reason"]
+               ].sort_values(["UserName", "LogEntry"])
+    out = out.round({"Miles": 2, "Hours": 2, "ImpliedMPH": 2, "MinHoursByAir": 2})
+    out.to_csv(BASE_DIR / "distance_flags.csv", index=False)
+
+    # Context: how fast does everyone else move? (so the threshold is visibly not cherry-picked)
+    long_moves = moved[moved.Miles > 300]
+    others = moved[~moved.UserName.isin(out.UserName.unique())]
+    by_user = (out.groupby(["UserName", "EmployeeName"], dropna=False)
+                  .agg(Pairs=("LogEntry", "size"), MaxMPH=("ImpliedMPH", "max"),
+                       MinHours=("Hours", "min"), SameDay=("SameDay", "sum"),
+                       ImpossibleByAir=("PossibleByAir", lambda s: int((~s).sum())))
+                  .reset_index())
+    user_tbl = ["| UserName | EmployeeName | Flagged pairs | Max mph | Shortest gap (h) | Same-day | Impossible even by air |",
+                "|---|---|---:|---:|---:|---:|---:|"]
+    user_tbl += [f"| {r.UserName} | {r.EmployeeName} | {r.Pairs} | {r.MaxMPH:,.2f} | {r.MinHours:.2f} | "
+                 f"{r.SameDay} | {r.ImpossibleByAir} |" for r in by_user.itertuples()]
+    states = []
+    for u in out.UserName.unique():
+        uu = us[us.UserName == u]
+        sw = int((p[p.UserName == u].State != p[p.UserName == u].PrevState).sum())
+        multi = int((uu.groupby("Date").State.nunique() > 1).sum())
+        states.append(f"  - {u}: U.S. logins by state {uu.State.value_counts().to_dict()}; switches state "
+                      f"{sw} times across {uu.Date.nunique()} active days; days with logins from 2+ states: {multi}.")
+    body = "\n".join([
+        "- **Expectation:** a person can't be faster than travel allows. Driving tops out around "
+        f"**{MAX_DRIVE_MPH} mph** (lenient, since straight-line miles understate road miles). Anything faster "
+        f"requires a flight, which needs at least miles ÷ {FLIGHT_MPH} mph + {FLIGHT_OVERHEAD_HRS} h of airport time. "
+        f"**A pair is flagged if its implied speed exceeds {MAX_DRIVE_MPH} mph** (or it moved in zero time); "
+        "the CSV also says whether even a flight could explain it.",
+        f"- **Pairs examined:** {len(p):,} consecutive U.S. login pairs across {p.UserName.nunique()} usernames; "
+        f"{len(moved):,} involve any change in location; {len(long_moves):,} are 300+ miles.",
+        f"- **Fastest pair among non-flagged users:** {others.ImpliedMPH.max():,.2f} mph.",
+        f"- **Flagged pairs: {len(out):,}** · **on the same day: {int(out.SameDay.sum())}** · "
+        f"impossible even by air: {int((~out.PossibleByAir).sum())}.",
+        "",
+        *user_tbl,
+        "",
+        *states,
+        "- Caveat: LoginTime has no time zone. If times are local, cross-time-zone gaps shift by up to the zone "
+        "difference.",
+        "- Full list: `distance_flags.csv`.",
+    ])
+    return "Part 6 — Travel distance between consecutive U.S. logins", body
+
+
 def write_facts(sections):
     """Rebuild FACTS.md from scratch on every run."""
     lines = [f"# FACTS — ACC {COURSE}, {NETID}", "",
@@ -500,6 +593,7 @@ def main():
     sections.append(part4_missing_log_entries(log, emp))
     sections.append(part4_deletion_candidate(log, emp))
     sections.append(part5_holidays(log, emp))
+    sections.append(part6_travel_distance(log, emp))
     write_facts(sections)
 
 
