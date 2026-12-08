@@ -517,6 +517,7 @@ def part6_travel_distance(log, emp):
 
     moved = p[p.Miles > 0]
     flag = moved[(moved.ImpliedMPH > MAX_DRIVE_MPH) | ((moved.Hours <= 0) & (moved.Miles > 0))].copy()
+    flag_idx = flag.index
     flag["Reason"] = np.where(
         ~flag.PossibleByAir,
         "Faster than driving AND faster than a commercial flight incl. airport time",
@@ -531,6 +532,37 @@ def part6_travel_distance(log, emp):
                ].sort_values(["UserName", "LogEntry"])
     out = out.round({"Miles": 2, "Hours": 2, "ImpliedMPH": 2, "MinHoursByAir": 2})
     out.to_csv(BASE_DIR / "distance_flags.csv", index=False)
+
+    # Chart: every pair that moved — time between logins vs. distance, with the two travel limits.
+    chart_path = CHART_DIR / "distance_vs_time.png"
+    CHART_DIR.mkdir(exist_ok=True)
+    # Plot pairs that moved >= 1 mile; sub-mile "moves" are coordinate rounding noise and squash the axis.
+    pts = moved[(moved.Hours > 0) & (moved.Miles >= 1)]
+    is_flag = pts.index.isin(flag_idx)
+    fig, ax = plt.subplots(figsize=(9, 5.5))
+    ax.scatter(pts.Hours[~is_flag], pts.Miles[~is_flag], s=4, alpha=0.25, color="#8C8C8C",
+               label=f"Not flagged ({(~is_flag).sum():,} pairs moving 1+ mile)", rasterized=True)
+    ax.scatter(pts.Hours[is_flag], pts.Miles[is_flag], s=22, color="#C44E52",
+               label=f"Flagged: > {MAX_DRIVE_MPH} mph ({is_flag.sum():,} pairs)")
+    hrs = np.logspace(np.log10(pts.Hours.min()), np.log10(pts.Hours.max()), 200)
+    ax.plot(hrs, MAX_DRIVE_MPH * hrs, color="#4C72B0", lw=1.5,
+            label=f"Driving limit ({MAX_DRIVE_MPH} mph)")
+    fh = hrs[hrs > FLIGHT_OVERHEAD_HRS]
+    ax.plot(fh, FLIGHT_MPH * (fh - FLIGHT_OVERHEAD_HRS), color="#4C72B0", lw=1.5, ls="--",
+            label=f"Flight limit ({FLIGHT_MPH} mph + {FLIGHT_OVERHEAD_HRS} h airport time)")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(pts.Hours.min() * 0.8, pts.Hours.max() * 1.2)
+    ax.set_ylim(0.8, pts.Miles.max() * 3)
+    ax.set_xlabel("Hours between consecutive U.S. logins (log scale)")
+    ax.set_ylabel("Straight-line miles between them (log scale)")
+    ax.set_title("Distance vs. time between each user's consecutive U.S. logins\n"
+                 "(above the solid line = faster than driving; above the dashed line = faster than flying)")
+    ax.legend(frameon=True, framealpha=0.9, fontsize=8, loc="lower right")
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(chart_path, dpi=150)
+    plt.close(fig)
 
     # Context: how fast does everyone else move? (so the threshold is visibly not cherry-picked)
     long_moves = moved[moved.Miles > 300]
@@ -569,6 +601,8 @@ def part6_travel_distance(log, emp):
         "- Caveat: LoginTime has no time zone. If times are local, cross-time-zone gaps shift by up to the zone "
         "difference.",
         "- Full list: `distance_flags.csv`.",
+        "",
+        f"![Distance vs. time between consecutive U.S. logins](charts/{chart_path.name})",
     ])
     return "Part 6 — Travel distance between consecutive U.S. logins", body
 

@@ -229,3 +229,5 @@ First 20 rows by LogEntry:
   - MPiddlesden66: U.S. logins by state {'Illinois': 1605, 'California': 1202}; switches state 67 times across 134 active days; days with logins from 2+ states: 0.
 - Caveat: LoginTime has no time zone. If times are local, cross-time-zone gaps shift by up to the zone difference.
 - Full list: `distance_flags.csv`.
+
+![Distance vs. time between consecutive U.S. logins](charts/distance_vs_time.png)
