@@ -30,8 +30,7 @@ The agent's take:
 
 Your baseline/expectation and what the bot found:
 
-[What did you expect, and what did the bot compute?]
-
+If the company is closed I'd expect very minimal logins, close to 0. However, with that being said I still do expect a few logins from people who want to finish a little bit of work or need to login and complete a little work over the day off. memorial day had 164 logins, Independence day had 8533, labor day had 169 logins, and Thanksgiving had 180. So we saw a pretty normal amount for 3/4 holidays. It did experience fewer than I expected on every holiday outside July 4th. 
 The agent's take:
 - Agent's answer: [paste it]
 - Do you agree? [yes/no, and why or why not]
