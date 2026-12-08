@@ -9,11 +9,11 @@ This file is entirely yours — `bot.py` never reads or writes it. `FACTS.md`, t
 It does make sense because the login by day are very high throughout the work week, while lower on the weekends. The chart makes it easy to see days of the week with not only the number but a bar to describe it as well. 
 ## Part 3 — The failure-rate list
 
-Admin is at the top of the username failure list and it's uspicious because teh amin should probably have the least amount of failures. Also it is at 100% which must mean that we are missing something because rarely is data ever at 100%. We also notice it's in red which means that it is in the an employee files, which raises questions about who is trying to sign in. Also the second highest person has more than two times the amount of username failes which should raise flags about separation of duties at work. 
+Admin is at the top of the username failure list and it's suspicious because the admin should probably have the least amount of failure, and it isn't in the employee file. Also it is at 100% which must mean that we are missing something because rarely is data ever at 100%. We also notice it's in red which means that it is in the an employee files, which raises questions about who is trying to sign in. Also the second highest person has more than two times the amount of username failes which should raise flags about separation of duties at work. 
 
 **Post-termination logins:** This is the highest which is concernign either because they are trying to sign in after being fired to steal company data or if it's an aggregation of people then it means a lot of firings would have gone on which could cause the company some trouble. There was thousands of successful logins by one person and 2,289 attempts were successful which isn't a good sign about security. 
 
-**Inactive accounts (30+ days, not terminated):** Only two attempts of inactive accounts to login both seem to be successful and was about 1 and 1/2 months and just over 3 months of being inactive. 
+**Inactive accounts (30+ days, not terminated):** Only two attempts of inactive accounts to login both haven't logged in 1 and 1/2 months and the other just over 3 months of being inactive. 
 
 **Non-employee logins:** 1,277 attempts and zero were sucessful. It looks to be hackers as 0 login attempts were from US most 220 are from China, and the there was 41 other countires that had attempts. 
 
@@ -43,7 +43,7 @@ Your threshold and what the bot flagged:
 
 The travel rule we used was pair gets flagged when the implied speed between two consecutive US logins is over 70 mph. Which it claculated was faster than anyone could reasonably drive, so they would have had to fly and thus caused the bot to flag 46 pairs. 
 The agent's take:
-- Agent's answer: A flagged pair is explainable when the trip could have been made by plane, and the same two locations keep coming up for that user, or the location jump looks like a VPN or imprecise location data. It's worth investigating when the trip couldn't have happened in the time, when one location is new for that user, or when both logins succeeded while the account kept switching between places.
+- A flagged pair is explainable when the trip could have been made by plane, and the same two locations keep coming up for that user, or the location jump looks like a VPN or imprecise location data. It's worth investigating when the trip couldn't have happened in the time, when one location is new for that user, or when both logins succeeded while the account kept switching between places.
 
 On your chart, all 46 flagged pairs fall below the flight line and are all about 1,800 miles apart. The repeated distance points to the same two locations each time, so most of them are probably travel or a VPN.
 
