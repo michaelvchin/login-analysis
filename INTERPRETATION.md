@@ -32,18 +32,22 @@ Your baseline/expectation and what the bot found:
 
 If the company is closed I'd expect very minimal logins, close to 0. However, with that being said I still do expect a few logins from people who want to finish a little bit of work or need to login and complete a little work over the day off. memorial day had 164 logins, Independence day had 8533, labor day had 169 logins, and Thanksgiving had 180. So we saw a pretty normal amount for 3/4 holidays. It did experience fewer than I expected on every holiday outside July 4th. 
 The agent's take:
-- Agent's answer: [paste it]
-- Do you agree? [yes/no, and why or why not]
+- Agent's answer: Independence Day doesn't match. It had 8,533 login attempts, slightly more than a normal Monday, while the other three holidays were at about 2% of normal. That's because one account, EJeanneau51, made 8,445 attempts that day, 8,444 of them from North Korea, and almost all of them failed. Without that account, July 4 was the quietest of the four holidays.
+
+The first thing I'd investigate is whether any of EJeanneau51's attempts succeeded, especially the one US login and whether it came after the North Korea attempts. A success after thousands of failures would mean the account may have been broken into.
+- Do you agree? I agree with the 4th of July answer because it does look very suspicious and should riase some red flags which the AI bot points out. It did a good job of flagging the account that was affected and where the attacks were coming from. 
 
 ## Part 6 — Travel distance
 
 Your threshold and what the bot flagged:
 
-[What threshold or rule did you use, and how many pairs did it flag?]
-
+The travel rule we used was pair gets flagged when the implied speed between two consecutive US logins is over 70 mph. Which it claculated was faster than anyone could reasonably drive, so they would have had to fly and thus caused the bot to flag 46 pairs. 
 The agent's take:
-- Agent's answer: [paste it]
-- Do you agree? [yes/no, and why or why not]
+- Agent's answer: A flagged pair is explainable when the trip could have been made by plane, and the same two locations keep coming up for that user, or the location jump looks like a VPN or imprecise location data. It's worth investigating when the trip couldn't have happened in the time, when one location is new for that user, or when both logins succeeded while the account kept switching between places.
+
+On your chart, all 46 flagged pairs fall below the flight line and are all about 1,800 miles apart. The repeated distance points to the same two locations each time, so most of them are probably travel or a VPN.
+
+- Do you agree? I do agree because it sounds like very logical suggestions to conclude based on how someone travels. It fits the feasibility criteria of it and I beleive therefore that Claude used the right scenario to base it's assumptions off of. 
 
 ## Part 7 — What we found on our own
 
