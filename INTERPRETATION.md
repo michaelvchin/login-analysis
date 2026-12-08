@@ -51,4 +51,4 @@ On your chart, all 46 flagged pairs fall below the flight line and are all about
 
 ## Part 7 — What we found on our own
 
-[What did you look for? What (if anything) did you find? Do you think it's worth escalating? What's one additional check that would help you decide?]
+I looked at unusual timing and if it aligned with the timezone that the employee was expected to be in. Claude code found that start times look to be around the same at 9 am except Arizona which only had one 6 am login which is an employee that works an earlier shift most likely to match Eastern timezone or better align with Central time. It seems that cental is the most prominent timezone because that where tha mjority of logins are happening. KMathwen54 was terminated however someone has been using his login for the last 137 days at noon. On July 4th when there was suspect activity at 4 am EJeanneau51 login was used 
