@@ -24,9 +24,8 @@ Your candidate and one-sentence reasoning:
 DSketch54 because the 439 records shown to be deleted are his which means that he has something to gain from the act of something getting deleted. 
 
 The agent's take:
-- Agent's answer: Earlier I identified a candidate for who most likely deleted login records: DSketch54 (David Sketch). All 439 missing LogEntry numbers fall on the 13 dates when DSketch54, normally one of the most active users, has no surviving records, and they match DSketch54's usual noon start time and ~34-attempts-per-day volume, so the deleted records appear to be DSketch54's own logins. Write a two-sentence justification a reasonably skeptical audit manager would accept, and one additional test you'd run before concluding anything.
-- Do you agree? [yes/no, and why or why not]
-
+- Agent's answer: The data supports DSketch54 as the user whose activity was hidden, not as the person who deleted it, since deleted rows carry no username and removing entries from an authentication log usually requires admin access. The company's logging design requires LogEntry to increase by exactly 1 with no gaps, yet 439 IDs are missing, and the entries on both sides of each gap belong to DSketch54, which indicates the deleted records came from his login activity. That makes him the first lead for follow-up, although the log alone cannot establish who performed the deletion. Before concluding anything, compare his share of all log rows with his share of the rows bordering the gaps: if he is a small share of the log but borders nearly every gap, chance is effectively ruled out; if he is a large share of the log anyway, being next to the gaps means little.
+- Do you agree? I agree with it because it has very rationale reasoning and along a similar as mine. Overall though it's deductive reasoning was good, and important to think about all of the facts. 
 ## Part 5 — Holidays
 
 Your baseline/expectation and what the bot found:
