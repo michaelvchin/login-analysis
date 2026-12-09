@@ -1,0 +1,5 @@
+Holiday,Date,Weekday,ActualAttempts,WorkdayBaseline,WorkdayBaselineDays,ActualPctOfWorkday,WeekendBaseline,WeekendBaselineDays,ActualPctOfWeekend,DistinctUsers,WorkdayBaselineUsers,FailureRatePct,WorkdayBaselineFailureRatePct
+Memorial Day,2022-05-30,Monday,164,8221.9,8,2.0,1415.2,16,11.6,114,415.2,18.29,19.62
+Independence Day,2022-07-04,Monday,8533,8218.4,8,103.8,1331.1,16,641.0,73,417.6,99.12,19.44
+Labor Day,2022-09-05,Monday,169,7943.0,8,2.1,1361.7,16,12.4,119,410.0,17.75,19.1
+Thanksgiving,2022-11-24,Thursday,180,8453.0,4,2.1,1363.2,10,13.2,124,416.0,22.78,19.36
